@@ -4,7 +4,6 @@ public class PlayerController : MonoBehaviour
 {
     [Header("Movement")]
     public float moveSpeed = 5f;
-    public float rotationSpeed = 10f;
     
     [Header("Key Bindings")]
     public KeyCode moveUpKey = KeyCode.W;
@@ -31,7 +30,6 @@ public class PlayerController : MonoBehaviour
         }
         
         rb.freezeRotation = true;
-        rb.useGravity = true;
         currentHealth = maxHealth;
         
         playerCamera = Camera.main;
@@ -103,7 +101,13 @@ public class PlayerController : MonoBehaviour
             
             transform.rotation = Quaternion.LookRotation(moveDirection);
             
-            rb.velocity = new Vector3(moveDirection.x * moveSpeed, rb.velocity.y, moveDirection.z * moveSpeed);
+            float currentSpeed = moveSpeed;
+            if (Input.GetKey(shootKey))
+            {
+                currentSpeed *= 0.5f;
+            }
+            
+            rb.velocity = new Vector3(moveDirection.x * currentSpeed, rb.velocity.y, moveDirection.z * currentSpeed);
             
             if (animator != null)
             {

@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.AI;
 
 public class ZombieAI : MonoBehaviour
 {
@@ -10,36 +9,17 @@ public class ZombieAI : MonoBehaviour
     public int damage = 10;
     public float attackRange = 2f;
     public float attackRate = 1f;
+    public float turnSpeed = 2f;
     
-    [Header("AI Settings")]
-    public float detectionRange = 15f;
-    public float wanderRadius = 10f;
-    
-    private NavMeshAgent agent;
     private Transform player;
     private float nextAttackTime = 0f;
-    private bool isDead = false;
+    private bool isDead;
     
     void Start()
     {
-        agent = GetComponent<NavMeshAgent>();
-        if (agent == null)
-        {
-            agent = gameObject.AddComponent<NavMeshAgent>();
-        }
-        
-        agent.speed = moveSpeed;
-        agent.stoppingDistance = attackRange - 0.5f;
-        
         currentHealth = maxHealth;
         
         player = GameObject.FindGameObjectWithTag("Player")?.transform;
-        
-        if (player == null)
-        {
-            Debug.LogWarning("Player not found! Zombie will wander.");
-            Wander();
-        }
     }
     
     void Update()
@@ -48,46 +28,31 @@ public class ZombieAI : MonoBehaviour
         
         if (player != null)
         {
-            float distanceToPlayer = Vector3.Distance(transform.position, player.position);
+            MoveTowardsPlayer();
             
-            if (distanceToPlayer <= detectionRange)
+            float distanceToPlayer = Vector3.Distance(transform.position, player.position);
+            if (distanceToPlayer <= attackRange && Time.time >= nextAttackTime)
             {
-                ChasePlayer();
-                
-                if (distanceToPlayer <= attackRange && Time.time >= nextAttackTime)
-                {
-                    AttackPlayer();
-                    nextAttackTime = Time.time + attackRate;
-                }
+                AttackPlayer();
+                nextAttackTime = Time.time + attackRate;
             }
-            else
-            {
-                Wander();
-            }
-        }
-        else
-        {
-            Wander();
         }
     }
     
-    void ChasePlayer()
+    void MoveTowardsPlayer()
     {
         if (player != null)
         {
-            agent.SetDestination(player.position);
-        }
-    }
-    
-    void Wander()
-    {
-        if (!agent.hasPath || agent.remainingDistance < 0.5f)
-        {
-            Vector3 randomDirection = Random.insideUnitSphere * wanderRadius;
-            randomDirection += transform.position;
-            NavMeshHit hit;
-            NavMesh.SamplePosition(randomDirection, out hit, wanderRadius, 1);
-            agent.SetDestination(hit.position);
+            Vector3 direction = (player.position - transform.position).normalized;
+            direction.y = 0; // Keep movement horizontal
+            transform.position += direction * moveSpeed * Time.deltaTime;
+            
+            // Rotate towards player with smooth turning
+            if (direction != Vector3.zero)
+            {
+                Quaternion targetRotation = Quaternion.LookRotation(direction);
+                transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, turnSpeed * Time.deltaTime);
+            }
         }
     }
     
@@ -117,7 +82,6 @@ public class ZombieAI : MonoBehaviour
     void Die()
     {
         isDead = true;
-        agent.enabled = false;
         
         GetComponent<Collider>().enabled = false;
         
@@ -140,9 +104,6 @@ public class ZombieAI : MonoBehaviour
     
     void OnDrawGizmosSelected()
     {
-        Gizmos.color = Color.red;
-        Gizmos.DrawWireSphere(transform.position, detectionRange);
-        
         Gizmos.color = Color.yellow;
         Gizmos.DrawWireSphere(transform.position, attackRange);
     }

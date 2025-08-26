@@ -27,17 +27,17 @@ public class ZombieSpawner : MonoBehaviour
     
     void Start()
     {
-        if (player == null)
-        {
-            player = GameObject.FindGameObjectWithTag("Player")?.transform;
-        }
-        
         nextSpawnTime = Time.time + 3f; // Initial delay
         nextWaveTime = Time.time + waveInterval;
     }
     
     void Update()
     {
+        if (player == null)
+        {
+            player = GameObject.FindGameObjectWithTag("Player")?.transform;
+        }
+        
         if (continuousSpawning)
         {
             HandleContinuousSpawning();
@@ -118,7 +118,7 @@ public class ZombieSpawner : MonoBehaviour
         Vector3 spawnPos = player.position + randomDirection * distance;
         spawnPos.y = 1f; // Ensure zombies spawn at correct height
         
-        return spawnPos;
+        return new Vector3(spawnPos.x, 1f, spawnPos.z);
     }
     
     public void OnZombieDied(GameObject zombie)
